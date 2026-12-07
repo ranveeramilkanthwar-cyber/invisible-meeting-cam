@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Thanos Snap Invisible Cam — GPU &amp; NPU</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="app">
+    <header class="topbar" id="topbar">
+      <div class="brand">
+        <span class="stone-glow"></span>
+        <h1>BLIP CAM</h1>
+        <span id="stateBadge" class="pill pill-visible">VISIBLE</span>
+      </div>
+
+      <div class="hw-bar">
+        <span id="gpuBadge" class="pill pill-hw">GPU: Probing…</span>
+        <span id="npuBadge" class="pill pill-hw">NPU: Probing…</span>
+        <span id="fpsBadge" class="pill pill-live">0 FPS</span>
+        <span id="snapBadge" class="pill pill-muted">Snap: Ready</span>
+      </div>
+
+      <div class="actions">
+        <button id="btnCaptureBg" class="btn btn-gold" title="Step out for 3s to capture clean room background">
+          🖼️ Capture Background (3s)
+        </button>
+        <button id="btnManualSnap" class="btn btn-primary" title="Trigger Blip / Reappear manually (Spacebar)">
+          🤌 Snap (Space)
+        </button>
+        <button id="btnCleanPopup" class="btn btn-ghost" title="Open borderless Clean Feed for OBS Virtual Camera">
+          🎥 Clean Output
+        </button>
+        <button id="btnObsGuide" class="btn btn-ghost" title="How to use in Zoom, Google Meet, Teams & Windows Camera">
+          📡 Use in All Apps
+        </button>
+        <button id="btnMute" class="btn btn-ghost" title="Mute / Unmute Snap FX">🔊</button>
+      </div>
+    </header>
+
+    <main class="stage-wrap">
+      <div class="stage-frame">
+        <video id="webcam" playsinline autoplay muted hidden></video>
+        <canvas id="outputCanvas" width="1280" height="720"></canvas>
+
+        <div id="countdownOverlay" class="countdown-overlay hidden">
+          <div class="countdown-box">
+            <div class="countdown-title">STEP OUT OF FRAME</div>
+            <div id="countdownNum" class="countdown-num">3</div>
+            <div class="countdown-sub">Capturing clean room background…</div>
+          </div>
+        </div>
+
+        <div id="toast" class="toast hidden"></div>
+
+        <div id="startModal" class="modal">
+          <div class="modal-card">
+            <div class="modal-tag">GPU + NPU HARDWARE ACCELERATED</div>
+            <h2>Thanos Snap Invisible Camera</h2>
+            <p class="modal-desc">
+              Snap your fingers (<strong>Thumb + Middle Finger</strong>) to disintegrate into Avengers-style ash &amp; dust and leave <strong>only your background</strong> visible. Snap again to reappear!
+            </p>
+            <div class="tips-grid">
+              <div class="tip-card">
+                <strong>1. Capture Clean Room</strong>
+                <small>Click Capture Background (3s) or lean aside briefly so the room behind you is saved.</small>
+              </div>
+              <div class="tip-card">
+                <strong>2. Snap Your Fingers</strong>
+                <small>Pinch thumb + middle finger, then snap open. Press Space anytime to test.</small>
+              </div>
+              <div class="tip-card">
+                <strong>3. Use in Zoom / Meet / Teams</strong>
+                <small>Route Clean Output into OBS Virtual Camera to disappear in any meeting app!</small>
+              </div>
+            </div>
+            <div id="initStatus" class="init-status hidden">
+              <span class="spinner"></span>
+              <span id="initText">Initializing GPU/NPU models…</span>
+            </div>
+            <div class="modal-btns">
+              <button id="btnStart" class="btn btn-primary btn-lg">Start Invisible Camera</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="obsModal" class="modal hidden">
+          <div class="modal-card modal-wide">
+            <div class="modal-tag">SYSTEM-WIDE VIRTUAL CAMERA GUIDE</div>
+            <h2>Use in Zoom, Google Meet, Teams, Discord &amp; Windows Camera</h2>
+            <p class="modal-desc">
+              Windows apps require a Virtual Camera driver (like <strong>OBS Virtual Camera</strong>) to receive a live processed camera feed.
+            </p>
+            <ol class="guide-steps">
+              <li>
+                <strong>Install OBS Studio (one-time):</strong> Run
+                <code>winget install OBSProject.OBSStudio</code> or use
+                <code>Install_Virtual_Cam_Driver.bat</code> from the project root.
+              </li>
+              <li>
+                <strong>Option A — Browser Source (Uses GPU + WebGL/WebGPU at 60 FPS):</strong>
+                In OBS Studio, add a <strong>Browser Source</strong> with URL
+                <code>http://127.0.0.1:5174/?clean=1</code> (Width <code>1280</code>, Height <code>720</code>), or click <strong>Clean Output</strong> and use OBS <strong>Window Capture</strong>.
+              </li>
+              <li>
+                <strong>Option B — Native DirectML GPU/NPU Runner:</strong>
+                Run <code>Run_For_Meetings.bat</code> (uses <code>onnxruntime-directml</code> on your GPU &amp; NPU) to push frames straight to <strong>OBS Virtual Camera</strong> with no browser needed.
+              </li>
+              <li>
+                <strong>Start Virtual Camera:</strong> In OBS click <strong>Start Virtual Camera</strong>, then select <strong>OBS Virtual Camera</strong> as your webcam inside Zoom, Google Meet, Microsoft Teams, Discord, or Windows Camera!
+              </li>
+            </ol>
+            <div class="modal-btns">
+              <button id="btnCopyCleanUrl" class="btn btn-gold">Copy Clean OBS URL</button>
+              <button id="btnCloseObs" class="btn btn-primary">Got It</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <footer class="bottombar" id="bottombar">
+      <label class="ctrl">
+        <span>Mirror</span>
+        <input id="chkMirror" type="checkbox" checked />
+      </label>
+      <label class="ctrl">
+        <span>Auto-Learn Background</span>
+        <input id="chkAutoBg" type="checkbox" checked />
+      </label>
+      <label class="ctrl">
+        <span>Mic Snap Assist</span>
+        <input id="chkMicSnap" type="checkbox" />
+      </label>
+      <label class="ctrl">
+        <span>Dust Density</span>
+        <input id="rngDust" type="range" min="1" max="3" step="0.5" value="2" />
+      </label>
+      <label class="ctrl">
+        <span>Mask Softness</span>
+        <input id="rngFeather" type="range" min="1" max="8" step="1" value="3" />
+      </label>
+      <span class="hint">Hotkeys: <b>Space</b> = Snap • <b>B</b> = Capture Background (3s)</span>
+    </footer>
+  </div>
+
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>
